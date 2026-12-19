@@ -94,6 +94,7 @@ typedef struct vocstuff {
     Uint32  bufpos;         /* byte position in internal->buffer. */
     Uint32  start_pos;      /* offset to seek to in stream when rewinding. */
     int     error;          /* error condition (as opposed to EOF). */
+    int     saw_term;       /* saw termination block */
 } vs_t;
 
 
@@ -205,7 +206,10 @@ static int voc_get_block(Sound_Sample *sample, vs_t *v)
             return 1;  /* assume that's the end of the file. */
 
         if (block == VOC_TERM)
+        {
+            v->saw_term = 1;
             return 1;
+        }
 
         if (SDL_RWread(src, bits24, sizeof (bits24), 1) != 1)
             return 1;  /* assume that's the end of the file. */
@@ -511,6 +515,11 @@ static Uint32 VOC_read(Sound_Sample *sample)
                                  SOUND_SAMPLEFLAG_EOF;
             break;
         } /* if */
+        else if (v->saw_term)
+        {
+            sample->flags |= SOUND_SAMPLEFLAG_EOF;
+            break;
+        } /* else if */
     } /* while */
 
     return(v->bufpos);
